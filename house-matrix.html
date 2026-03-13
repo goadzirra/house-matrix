@@ -692,8 +692,69 @@ function importData(e) {
   e.target.value = '';
 }
 
+// AUTO-SAVE
+function saveToStorage() {
+  try { localStorage.setItem('house-matrix', JSON.stringify(state)); } catch(e) {}
+}
+
+// LOAD from localStorage on startup
+function loadFromStorage() {
+  try {
+    const saved = localStorage.getItem('house-matrix');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (!parsed.gutFeel) parsed.gutFeel = {};
+      if (!parsed.visited) parsed.visited = {};
+      if (!parsed.commuteNotes) parsed.commuteNotes = {};
+      state = parsed;
+      return true;
+    }
+  } catch(e) {}
+  return false;
+}
+
+// Wrap mutation functions with auto-save
+const _setGut = setGut;
+function setGut(id, val) { _setGut(id, val); saveToStorage(); }
+
+const _toggleVisited = toggleVisited;
+function toggleVisited(id) { _toggleVisited(id); saveToStorage(); }
+
+const _setCommute = setCommute;
+function setCommute(id, val) { _setCommute(id, val); saveToStorage(); }
+
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    try {
+      state = JSON.parse(ev.target.result);
+      if (!state.gutFeel) state.gutFeel = {};
+      if (!state.visited) state.visited = {};
+      if (!state.commuteNotes) state.commuteNotes = {};
+      saveToStorage();
+      renderList();
+      alert('✅ Loaded & saved to browser!');
+    } catch { alert('❌ Invalid JSON file.'); }
+  };
+  r.readAsText(file);
+  e.target.value = '';
+}
+
 // Init
+const hadSaved = loadFromStorage();
 renderList();
+if (hadSaved) {
+  const sb = document.querySelector('.stats-bar');
+  if (sb) {
+    const note = document.createElement('span');
+    note.style.cssText = 'color:#22c55e;font-size:11px;margin-left:auto;';
+    note.textContent = '✓ Auto-restored';
+    sb.appendChild(note);
+    setTimeout(() => note.remove(), 3000);
+  }
+}
 </script>
 </body>
 </html>
