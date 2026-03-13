@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🏠 House Matrix</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1e2e;
+    --surface2: #232840;
+    --border: #2e3450;
+    --accent: #f59e0b;
+    --text: #e8eaf0;
+    --text-muted: #8892b0;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .header-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--accent);
+    flex: 1;
+    letter-spacing: -0.3px;
+  }
+  .btn {
+    padding: 7px 13px;
+    border-radius: 8px;
+    border: none;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: inherit;
+  }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+
+  /* STATS */
+  .stats-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 7px 14px;
+    display: flex;
+    gap: 18px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .stats-bar strong { color: var(--text); }
+
+  /* SORT */
+  .sort-bar {
+    display: flex;
+    gap: 7px;
+    padding: 10px 12px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .sort-bar::-webkit-scrollbar { display: none; }
+  .sort-btn {
+    padding: 6px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: inherit;
+  }
+  .sort-btn.active { background: var(--accent); color: #000; border-color: var(--accent); }
+
+  /* HOUSE LIST */
+  .house-list { padding: 10px 12px; display: flex; flex-direction: column; gap: 9px; }
+  .house-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 13px 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: opacity 0.1s;
+  }
+  .house-card:active { opacity: 0.75; }
+  .rank-badge {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--surface2);
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .score-circle {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .score-num { font-size: 17px; font-weight: 900; line-height: 1; }
+  .score-pts { font-size: 9px; opacity: 0.7; margin-top: 1px; }
+  .house-info { flex: 1; min-width: 0; }
+  .house-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .house-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .house-badges { display: flex; gap: 4px; margin-top: 5px; flex-wrap: wrap; }
+  .badge { font-size: 10px; padding: 2px 7px; border-radius: 5px; font-weight: 600; }
+  .badge-visited { background: #1e3a5f; color: #60a5fa; }
+  .badge-gut { background: #1a2e1a; color: #4ade80; }
+  .badge-warn { background: #3a2000; color: #fbbf24; }
+  .chevron { color: var(--text-muted); font-size: 18px; flex-shrink: 0; }
+
+  /* DETAIL VIEW */
+  #detailView { display: none; }
+  .detail-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .detail-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .back-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0;
+    font-family: inherit;
+  }
+  .spacer { flex: 1; }
+  .save-indicator { font-size: 11px; color: var(--green); opacity: 0; transition: opacity 0.3s; }
+  .save-indicator.show { opacity: 1; }
+  .detail-title { font-size: 14px; font-weight: 800; color: var(--text); }
+  .detail-subtitle { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+
+  /* DETAIL CONTENT */
+  .detail-content { padding: 12px; }
+  .section-title {
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+    margin-top: 18px;
+  }
+  .section-title:first-child { margin-top: 0; }
+
+  /* OVERALL SCORE */
+  .overall-score {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .big-score { font-size: 44px; font-weight: 900; line-height: 1; }
+  .big-score-label { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .score-bar-wrap { flex: 1; }
+  .score-bar-label { font-size: 11px; color: var(--text-muted); }
+  .score-bar-bg { height: 7px; background: var(--border); border-radius: 4px; overflow: hidden; margin-top: 7px; }
+  .score-bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+
+  /* GUT FEEL */
+  .gut-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 13px;
+  }
+  .gut-label { font-size: 12px; color: var(--text-muted); margin-bottom: 10px; }
+  .gut-buttons { display: flex; gap: 6px; }
+  .gut-btn {
+    font-size: 26px;
+    background: var(--surface2);
+    border: 2px solid transparent;
+    border-radius: 11px;
+    padding: 7px 0;
+    cursor: pointer;
+    transition: all 0.15s;
+    flex: 1;
+    text-align: center;
+    line-height: 1;
+  }
+  .gut-btn.selected { border-color: var(--accent); background: #2a2200; }
+  .gut-btn:active { transform: scale(0.92); }
+
+  /* VISITED */
+  .visited-toggle {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 14px;
+    cursor: pointer;
+  }
+  .toggle-box {
+    width: 23px;
+    height: 23px;
+    border-radius: 7px;
+    border: 2px solid var(--border);
+    background: var(--surface2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s;
+    font-size: 13px;
+    font-weight: 900;
+  }
+  .toggle-box.checked { background: var(--green); border-color: var(--green); color: #000; }
+  .toggle-label { font-size: 14px; font-weight: 600; }
+
+  /* COMMUTE INPUT */
+  .commute-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 12px;
+    color: var(--text);
+    font-size: 13px;
+    font-family: inherit;
+    resize: none;
+    outline: none;
+    min-height: 85px;
+    line-height: 1.55;
+  }
+  .commute-input:focus { border-color: var(--accent); }
+  .commute-input::placeholder { color: var(--text-muted); }
+
+  /* SCORE CARDS */
+  .score-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 7px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .score-icon { font-size: 19px; width: 26px; text-align: center; flex-shrink: 0; }
+  .score-info { flex: 1; min-width: 0; }
+  .score-label-row { display: flex; align-items: center; gap: 6px; }
+  .score-label { font-size: 12px; font-weight: 700; }
+  .weight-badge {
+    font-size: 10px;
+    color: var(--text-muted);
+    background: var(--surface2);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-weight: 700;
+  }
+  .score-rubric { font-size: 11px; color: var(--text-muted); margin-top: 2px; line-height: 1.3; }
+  .score-dots { display: flex; gap: 4px; flex-shrink: 0; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--border); }
+  .dot.filled { background: var(--accent); }
+  .dot.filled.high { background: var(--green); }
+  .dot.filled.low { background: var(--red); }
+
+  /* REACTIONS */
+  .reactions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .reaction-pill {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 8px;
+    border-radius: 7px;
+    background: var(--surface2);
+    font-size: 11px;
+    overflow: hidden;
+  }
+  .reaction-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .reaction-good { background: var(--green); }
+  .reaction-neutral { background: var(--yellow); }
+  .reaction-bad { background: var(--red); }
+  .reaction-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+
+  /* NOTES */
+  .notes-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 13px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--text-muted);
+  }
+
+  /* MISC */
+  input[type="file"] { display: none; }
+  .bottom-pad { height: 50px; }
+</style>
+</head>
+<body>
+
+<!-- LIST VIEW -->
+<div id="listView">
+  <div class="header">
+    <div class="header-title">🏠 House Matrix</div>
+    <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">📂 Load</button>
+    <button class="btn btn-primary" onclick="exportData()">💾 Save</button>
+    <input type="file" id="importFile" accept=".json" onchange="importData(event)">
+  </div>
+  <div class="stats-bar">
+    <span><strong id="visitedCount">0</strong> toured</span>
+    <span><strong id="gutCount">0</strong> gut feels</span>
+    <span><strong id="totalCount">0</strong> houses</span>
+  </div>
+  <div class="sort-bar">
+    <button class="sort-btn active" onclick="setSort('score')" id="sort-score">⭐ Score</button>
+    <button class="sort-btn" onclick="setSort('visited')" id="sort-visited">✅ Toured</button>
+    <button class="sort-btn" onclick="setSort('gut')" id="sort-gut">❤️ Gut Feel</button>
+    <button class="sort-btn" onclick="setSort('id')" id="sort-id"># List Order</button>
+  </div>
+  <div class="house-list" id="houseList"></div>
+</div>
+
+<!-- DETAIL VIEW -->
+<div id="detailView">
+  <div class="detail-header">
+    <div class="detail-nav">
+      <button class="back-btn" onclick="showList()">← All Houses</button>
+      <span class="spacer"></span>
+      <span class="save-indicator" id="saveIndicator">✓ Saved</span>
+    </div>
+    <div class="detail-title" id="detailTitle"></div>
+    <div class="detail-subtitle" id="detailSubtitle"></div>
+  </div>
+  <div class="detail-content" id="detailContent"></div>
+</div>
+
+<script>
+const DEFAULT_DATA = {"scores":{"1-commute_work":4,"1-commute_family":3,"1-neighborhood":3,"1-school":3,"1-layout":3,"1-condition":5,"1-asis":5,"1-yard":4,"1-basement":4,"1-taxes":5,"1-price":4,"1-garage":2,"1-walkability":2,"2-commute_work":4,"2-commute_family":3,"2-neighborhood":4,"2-school":3,"2-layout":4,"2-condition":4,"2-asis":5,"2-yard":3,"2-basement":5,"2-taxes":3,"2-price":4,"2-garage":5,"2-walkability":2,"3-commute_work":4,"3-commute_family":3,"3-neighborhood":3,"3-school":2,"3-layout":3,"3-condition":4,"3-asis":5,"3-yard":4,"3-basement":3,"3-taxes":5,"3-price":5,"3-garage":4,"3-walkability":3,"4-commute_work":4,"4-commute_family":3,"4-neighborhood":3,"4-school":2,"4-layout":4,"4-condition":3,"4-asis":5,"4-yard":3,"4-basement":3,"4-taxes":2,"4-price":4,"4-garage":5,"4-walkability":2,"5-commute_work":4,"5-commute_family":3,"5-neighborhood":2,"5-school":1,"5-layout":3,"5-condition":4,"5-asis":4,"5-yard":2,"5-basement":4,"5-taxes":5,"5-price":3,"5-garage":5,"5-walkability":3,"6-commute_work":5,"6-commute_family":3,"6-neighborhood":3,"6-school":2,"6-layout":4,"6-condition":4,"6-asis":4,"6-yard":4,"6-basement":3,"6-taxes":5,"6-price":4,"6-garage":4,"6-walkability":2,"7-commute_work":4,"7-commute_family":3,"7-neighborhood":2,"7-school":2,"7-layout":3,"7-condition":3,"7-asis":4,"7-yard":3,"7-basement":4,"7-taxes":2,"7-price":5,"7-garage":4,"7-walkability":2,"8-commute_work":5,"8-commute_family":2,"8-neighborhood":4,"8-school":2,"8-layout":5,"8-condition":5,"8-asis":5,"8-yard":4,"8-basement":3,"8-taxes":3,"8-price":3,"8-garage":5,"8-walkability":3,"10-commute_work":4,"10-commute_family":3,"10-neighborhood":3,"10-school":3,"10-layout":3,"10-condition":3,"10-asis":4,"10-yard":3,"10-basement":3,"10-taxes":3,"10-price":5,"10-garage":4,"10-walkability":2,"11-commute_work":4,"11-commute_family":3,"11-neighborhood":4,"11-school":4,"11-layout":4,"11-condition":5,"11-asis":5,"11-yard":4,"11-basement":3,"11-taxes":5,"11-price":1,"11-garage":4,"11-walkability":3,"12-commute_work":4,"12-commute_family":2,"12-neighborhood":5,"12-school":4,"12-layout":4,"12-condition":3,"12-asis":5,"12-yard":4,"12-basement":3,"12-taxes":4,"12-price":2,"12-garage":5,"12-walkability":4,"13-commute_work":5,"13-commute_family":2,"13-neighborhood":3,"13-school":4,"13-layout":5,"13-condition":3,"13-asis":4,"13-yard":2,"13-basement":3,"13-taxes":1,"13-price":4,"13-garage":2,"13-walkability":3,"16-commute_work":3,"16-commute_family":1,"16-neighborhood":3,"16-school":2,"16-layout":4,"16-condition":4,"16-asis":5,"16-yard":5,"16-basement":5,"16-taxes":3,"16-price":2,"16-garage":4,"16-walkability":1,"17-commute_work":3,"17-commute_family":2,"17-neighborhood":3,"17-school":3,"17-layout":4,"17-condition":4,"17-asis":5,"17-yard":3,"17-basement":3,"17-taxes":5,"17-price":5,"17-garage":5,"17-walkability":3,"18-commute_work":5,"18-commute_family":3,"18-neighborhood":3,"18-school":2,"18-layout":4,"18-condition":4,"18-asis":4,"18-yard":2,"18-basement":3,"18-taxes":3,"18-price":5,"18-garage":2,"18-walkability":3},"notes":{"1":"Friend find. Normal sale. 1959 build, fully updated — new kitchen (granite/SS), remodeled baths, newer flooring. 4bd/2.5ba 1,972 sqft, 0.25 acres. Above-ground pool w/ pavers, fenced backyard. Partially finished basement (media room). Driveway only — no garage. Brick gas fireplace. Sprinkler system front & back. Washington Twp schools (GS 5/10). Taxes ~$7,500/yr.","2":"Schoolhouse Gate development — desirable subdivision. 1998 build, brand new HVAC (1yr). Fully finished basement. 2-car attached garage. 0.31 acre lot, no pool. Open floor plan, granite counters. Public water & sewer. Standard sale. Monroe Twp schools (GS 4/10, bottom 50% NJ). Taxes ~$9-10k/yr.","3":"Quiet cul-de-sac in Elk Twp (Glassboro address). 2006 build, well maintained. Premium gourmet kitchen (Bertazzoni range, Miele dishwasher), stone gas fireplace, cathedral ceilings, jetted tub. EV charging in garage. Unfinished basement — good potential. ⚠️ WELL WATER + ON-SITE SEPTIC — budget for pump-outs & full septic inspection; replacement $15-30k if needed. 1-car garage. Delsea Regional schools (GS 3/10). Near Rowan Univ & Rt 55.","4":"Berlin Estates neighborhood. 1997 Ranch/Rambler — huge 2,391 sqft, lowest $/sqft. ⚠️ 3rd bedroom used for storage & NOT shown in photos — verify before visiting. Full unfinished basement (1,978 sqft!) — massive finishing potential. 2-car attached garage. Pellet fireplace. Greenhouse w/ indoor pond. Berlin Twp K-8 (GS 5/10) → Overbrook HS (GS 2/10). Taxes $10,218/yr.","5":"Glasswycke subdivision, Glassboro. 4bd/2ba Colonial, updated granite kitchen, newer HVAC. Partially finished basement w/ natural light. 2-car attached garage. ⚠️ TINY lot — only 0.16 acres. ⚠️ Agent Related to Owner — negotiate carefully. Glassboro HS GS 3/10. $475k = hard budget ceiling. Taxes ~$7k/yr.","6":"⚠️ Partial flood zone — flood insurance ~$1,300/yr. 5bd/2ba 2,288 sqft bi-level, 1966. Inground pool w/ large deck. Solar owned (saves on utilities). Renovated throughout — updated kitchen & baths. Sterling High school district. Taxes $7,403/yr.","7":"⚠️ No cooling system (Central Air: No). 3bd/3ba (1 full, 2 half), 1,758 sqft, 1975 raised ranch. Huge basement. Taxes $10,241/yr — highest on list. Pine Hill Borough schools (below avg). Clementon area has higher crime.","8":"Rehabbed corner lot gem. 4bd/2ba 2,902 sqft, 0.31 acres, 1950. New dual-zone HVAC, new kitchen (white shaker, SS appliances). Main-floor primary suite w/ 2 walk-in closets. 2-car detached garage + 4-car driveway. Fenced yard. Woodbury Heights is a charming, walkable small town. Gateway Regional schools. Taxes ~$9-10k/yr.","10":"3bd/2.5ba 1,638 sqft, 1970. Monroe Twp schools (GS 4/10, bottom 50% NJ). ⚠️ Brick fireplace never operational, believed gas but not hooked up — conveyed as-is. 1-car garage, full basement. Taxes ~$9-10k/yr.","11":"⚠️ Over budget at $499,900 — could it sell for less? 4bd/2.5ba 2,072 sqft, 0.54 acres. 1921 Dutch Colonial, fully renovated — new kitchen (granite/SS), new flooring, remodeled baths. Pitman/Glassboro schools (GS 3/10). Taxes $7,484/yr.","12":"Definitely Haunted 👻 Historic Victorian 1905 on Mullica Hill Main St. 3bd/2ba 2,244 sqft, 0.50 acres. Wrap-around porch, 10-ft ceilings, original hardwood. Walk to shops, cafes, bakery, events. Clearview schools (above avg). 2-car detached garage. ⚠️ $489,900 over budget. Taxes ~$8-9k/yr.","13":"Personal find — very intrigued at price vs size. Also haunted 👻 Victorian 1900, 4bd/3ba 3,395 sqft. Extensively renovated — new kitchen, HW floors throughout, remodeled baths. 7,405 sqft lot (small yard). Very close to Philly (~20-25 min). Camden County — check school district. Taxes $13,715/yr (2025).","16":"4bd 2,106 sqft, 1.15 acres, 2007 build. Finished basement. Rocking-chair front porch. Updated kitchen w/ granite. ⚠️ Commute ~55-60 min to Philly, ~90+ min to Howell. Rural Franklin Twp, car-dependent. Delsea Regional schools. Taxes $9,413/yr. Price reduced $10k.","17":"3bd/2.5ba 2,087 sqft, 0.21 acres, 2005 build. 2-car attached garage. Oversized front porch (beige brick). 1st floor master bedroom — stairs optional! ⚠️ Commute ~50-55 min to Philly, ~85-90 min to Howell. Hammonton schools. Taxes $7,462/yr.","18":"4bd/2ba 2,222 sqft, 0.16 acres, 1912 Colonial. Updated kitchen (quartz/SS appliances, island). Hardwood floors throughout, crown molding, arched doorways. 3rd floor private primary suite w/ 12-ft vaulted ceilings. Double-decker deck. ⚠️ Mini Split will be installed before closing. Small yard. No garage mentioned. Magnolia, Camden County. Taxes ~$9-10k/yr."},"reactions":{"1-commute_work-you":"good","1-commute_work-wife":"good","1-commute_family-you":"neutral","1-commute_family-wife":"neutral","1-school-you":"good","1-school-wife":"neutral","1-asis-you":"good","1-asis-wife":"good","1-taxes-you":"good","1-taxes-wife":"good","1-price-you":"good","1-price-wife":"good","1-walkability-you":"neutral","1-walkability-wife":"neutral","2-commute_work-you":"good","2-commute_work-wife":"good","2-commute_family-you":"neutral","2-commute_family-wife":"neutral","2-school-you":"good","2-school-wife":"neutral","2-asis-you":"good","2-asis-wife":"good","2-taxes-you":"neutral","2-taxes-wife":"neutral","2-price-you":"good","2-price-wife":"good","2-walkability-you":"neutral","2-walkability-wife":"neutral","3-commute_work-you":"good","3-commute_work-wife":"good","3-commute_family-you":"neutral","3-commute_family-wife":"neutral","3-school-you":"bad","3-school-wife":"bad","3-asis-you":"good","3-asis-wife":"good","3-taxes-you":"good","3-taxes-wife":"good","3-price-you":"good","3-price-wife":"good","3-walkability-you":"good","3-walkability-wife":"good","4-commute_work-you":"good","4-commute_work-wife":"good","4-commute_family-you":"neutral","4-commute_family-wife":"neutral","4-school-you":"bad","4-school-wife":"bad","4-asis-you":"good","4-asis-wife":"good","4-taxes-you":"bad","4-taxes-wife":"bad","4-price-you":"good","4-price-wife":"good","4-walkability-you":"neutral","4-walkability-wife":"neutral","5-commute_work-you":"good","5-commute_work-wife":"good","5-commute_family-you":"neutral","5-commute_family-wife":"neutral","5-school-you":"bad","5-school-wife":"bad","5-asis-you":"good","5-asis-wife":"good","5-taxes-you":"good","5-taxes-wife":"good","5-price-you":"neutral","5-price-wife":"neutral","5-walkability-you":"good","5-walkability-wife":"good","6-commute_work-you":"good","6-commute_work-wife":"good","6-commute_family-you":"neutral","6-commute_family-wife":"neutral","6-school-you":"bad","6-school-wife":"bad","6-asis-you":"good","6-asis-wife":"good","6-taxes-you":"good","6-taxes-wife":"good","6-price-you":"good","6-price-wife":"good","6-walkability-you":"neutral","6-walkability-wife":"neutral","7-commute_work-you":"good","7-commute_work-wife":"good","7-commute_family-you":"neutral","7-commute_family-wife":"neutral","7-school-you":"bad","7-school-wife":"bad","7-asis-you":"neutral","7-asis-wife":"neutral","7-taxes-you":"bad","7-taxes-wife":"bad","7-price-you":"good","7-price-wife":"good","7-walkability-you":"neutral","7-walkability-wife":"neutral","8-commute_work-you":"good","8-commute_work-wife":"good","8-commute_family-you":"neutral","8-commute_family-wife":"neutral","8-school-you":"bad","8-school-wife":"bad","8-asis-you":"good","8-asis-wife":"good","8-taxes-you":"neutral","8-taxes-wife":"neutral","8-price-you":"good","8-price-wife":"good","10-commute_work-you":"good","10-commute_work-wife":"good","10-commute_family-you":"neutral","10-commute_family-wife":"neutral","10-school-you":"good","10-school-wife":"neutral","10-asis-you":"good","10-asis-wife":"good","10-taxes-you":"neutral","10-taxes-wife":"neutral","10-price-you":"good","10-price-wife":"good","10-walkability-you":"neutral","10-walkability-wife":"neutral","11-commute_work-you":"good","11-commute_work-wife":"good","11-commute_family-you":"neutral","11-commute_family-wife":"neutral","11-school-you":"good","11-school-wife":"good","11-asis-you":"good","11-asis-wife":"good","11-taxes-you":"good","11-taxes-wife":"good","11-price-you":"bad","11-price-wife":"bad","11-walkability-you":"good","11-walkability-wife":"good","12-commute_work-you":"good","12-commute_work-wife":"good","12-commute_family-you":"neutral","12-commute_family-wife":"neutral","12-school-you":"good","12-school-wife":"good","12-asis-you":"good","12-asis-wife":"good","12-taxes-you":"neutral","12-taxes-wife":"neutral","12-price-you":"bad","12-price-wife":"bad","12-walkability-you":"good","12-walkability-wife":"good","13-commute_work-you":"good","13-commute_work-wife":"good","13-commute_family-you":"neutral","13-commute_family-wife":"neutral","13-school-you":"good","13-school-wife":"good","13-asis-you":"good","13-asis-wife":"good","13-taxes-you":"bad","13-taxes-wife":"bad","13-price-you":"good","13-price-wife":"good","13-walkability-you":"good","13-walkability-wife":"good","16-commute_work-you":"bad","16-commute_work-wife":"bad","16-commute_family-you":"bad","16-commute_family-wife":"bad","16-school-you":"bad","16-school-wife":"bad","16-asis-you":"good","16-asis-wife":"good","16-taxes-you":"neutral","16-taxes-wife":"neutral","16-price-you":"bad","16-price-wife":"bad","16-walkability-you":"neutral","16-walkability-wife":"neutral","17-commute_work-you":"bad","17-commute_work-wife":"bad","17-commute_family-you":"bad","17-commute_family-wife":"bad","17-school-you":"good","17-school-wife":"neutral","17-asis-you":"good","17-asis-wife":"good","17-taxes-you":"good","17-taxes-wife":"good","17-price-you":"good","17-price-wife":"good","17-walkability-you":"good","17-walkability-wife":"good","18-commute_work-you":"good","18-commute_work-wife":"good","18-commute_family-you":"neutral","18-commute_family-wife":"neutral","18-school-you":"bad","18-school-wife":"bad","18-asis-you":"good","18-asis-wife":"good","18-taxes-you":"neutral","18-taxes-wife":"neutral","18-price-you":"good","18-price-wife":"good","18-walkability-you":"good","18-walkability-wife":"good"},"criteria":[{"id":"commute_work","label":"Commute Work","icon":"🚗","weight":10,"rubric":["Over 90 min","75–90 min","55–75 min","35–55 min","Under 35 min"]},{"id":"commute_family","label":"Commute Family","icon":"👨‍👩‍👧","weight":10,"rubric":["Over 90 min","75–90 min","55–75 min","35–55 min","Under 35 min"]},{"id":"neighborhood","label":"Neighborhood","icon":"🏘️","weight":9,"rubric":["High crime, visible neglect","Above avg crime, inconsistent upkeep","Near avg crime, reasonably stable","Low crime, well-maintained","Very low crime, great amenities"]},{"id":"school","label":"Schools","icon":"🏫","weight":8,"rubric":["High poverty, low test scores","Below avg, limited enrichment","Average, meets state avg","Above avg, strong programs","Top-rated, excellent pipeline"]},{"id":"layout","label":"Size/Layout","icon":"🏠","weight":7,"rubric":["Under 1,000 sqft","1,000–1,500 sqft","1,500–2,000 sqft","2,000–2,500 sqft","2,500+ sqft"]},{"id":"condition","label":"Condition","icon":"🔧","weight":8,"rubric":["Major reno needed","Significant work","Some updates needed","Mostly updated","Fully updated/move-in"]},{"id":"asis","label":"As-Is Risk","icon":"🚨","weight":7,"rubric":["Major as-is/structural","Significant as-is","Some repairs needed","Minor cosmetic only","Normal sale/move-in"]},{"id":"yard","label":"Yard","icon":"🌿","weight":6,"rubric":["None/minimal","Small/unfenced","Decent yard","Large fenced yard","Large fenced + pool/features"]},{"id":"basement","label":"Basement","icon":"🏚️","weight":7,"rubric":["None","Crawl space only","Full unfinished","Partially finished","Fully finished"]},{"id":"taxes","label":"Taxes","icon":"🏦","weight":4,"rubric":["Over $11k/yr","$10k–$11k/yr","$9k–$10k/yr","$8k–$9k/yr","Under $8k/yr"]},{"id":"price","label":"Price","icon":"💰","weight":3,"rubric":["Over $490k","$480k–$490k","$470k–$480k","$450k–$470k","Under $450k"]},{"id":"garage","label":"Garage","icon":"🚘","weight":3,"rubric":["Street parking only","Driveway only","Carport/detached","1-car garage","2+ car garage"]},{"id":"walkability","label":"Walkability","icon":"🚶","weight":2,"rubric":["Fully car-dependent","Car-dependent","Some amenities nearby","Mostly walkable","Very walkable"]}],"gutFeel":{},"visited":{},"commuteNotes":{}};
+
+const HOUSE_LABELS = {
+  1:"302 Montgomery Ave, Pitman", 2:"580 Sunhaven Dr, Clayton",
+  3:"26 Sherri Way, Elk Twp", 4:"901 Sunset, Somerdale",
+  5:"Glasswycke, Glassboro", 6:"Bi-Level w/ Pool",
+  7:"806 Marlborough, Blackwood", 8:"400 Poplar, Woodbury Heights",
+  10:"229 Ireland Ter, Williamstown", 11:"1040 N Main St, Pitman",
+  12:"75 N Main St, Mullica Hill", 13:"237 Broadway, Laurel Springs",
+  16:"950 Proposed, Franklinville", 17:"38 Centennial Dr, Hammonton",
+  18:"312 Monroe Ave, Magnolia"
+};
+
+const GUT_OPTIONS = [
+  {value:'love', emoji:'😍', label:'Love it'},
+  {value:'like', emoji:'❤️', label:'Like it'},
+  {value:'meh',  emoji:'😐', label:'Meh'},
+  {value:'pass', emoji:'😕', label:'Pass'},
+  {value:'no',   emoji:'❌', label:'No'}
+];
+
+let state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+let currentSort = 'score';
+let currentHouseId = null;
+
+function calcScore(id) {
+  let total = 0, max = 0;
+  for (const c of state.criteria) {
+    total += (state.scores[`${id}-${c.id}`] || 0) * c.weight;
+    max += 5 * c.weight;
+  }
+  return { score: total, max, pct: Math.round((total / max) * 100) };
+}
+
+function scoreColor(pct) {
+  if (pct >= 75) return '#22c55e';
+  if (pct >= 60) return '#f59e0b';
+  if (pct >= 45) return '#f97316';
+  return '#ef4444';
+}
+
+function getHouseIds() {
+  const ids = new Set(Object.keys(state.scores).map(k => Number(k.split('-')[0])));
+  return Array.from(ids);
+}
+
+function getSubtitle(id) {
+  const n = state.notes[String(id)] || '';
+  const sqft = (n.match(/(\d{1,2},?\d{3})\s*sqft/i) || [])[1];
+  const beds = (n.match(/(\d+)bd\//i) || [])[1];
+  const yr = (n.match(/\b(19|20)\d{2}\b\s*(build|Ranch|Colonial|Victorian|Dutch)/i) || [])[1];
+  return [beds && beds+'bd', sqft && sqft+' sqft', yr && 'Built '+yr].filter(Boolean).join(' · ') || '';
+}
+
+function renderList() {
+  const ids = getHouseIds();
+  const gutOrder = {love:0, like:1, meh:2, pass:3, no:4};
+
+  let sorted = [...ids];
+  if (currentSort === 'score') sorted.sort((a,b) => calcScore(b).pct - calcScore(a).pct);
+  else if (currentSort === 'visited') sorted.sort((a,b) => (state.visited[b]?1:0)-(state.visited[a]?1:0) || calcScore(b).pct-calcScore(a).pct);
+  else if (currentSort === 'gut') sorted.sort((a,b) => (state.gutFeel[a] ? gutOrder[state.gutFeel[a]] : 99) - (state.gutFeel[b] ? gutOrder[state.gutFeel[b]] : 99) || calcScore(b).pct-calcScore(a).pct);
+  else sorted.sort((a,b) => a-b);
+
+  document.getElementById('visitedCount').textContent = ids.filter(id => state.visited[id]).length;
+  document.getElementById('gutCount').textContent = ids.filter(id => state.gutFeel[id]).length;
+  document.getElementById('totalCount').textContent = ids.length;
+
+  const container = document.getElementById('houseList');
+  container.innerHTML = '';
+
+  sorted.forEach((id, rank) => {
+    const {pct, score, max} = calcScore(id);
+    const col = scoreColor(pct);
+    const visited = state.visited[id];
+    const gut = state.gutFeel[id];
+    const gutOpt = GUT_OPTIONS.find(g => g.value === gut);
+    const warn = (state.notes[String(id)] || '').includes('⚠️');
+
+    let badges = '';
+    if (visited) badges += `<span class="badge badge-visited">✅ Toured</span>`;
+    if (gut) badges += `<span class="badge badge-gut">${gutOpt.emoji} ${gutOpt.label}</span>`;
+    if (warn) badges += `<span class="badge badge-warn">⚠️ Flags</span>`;
+
+    const div = document.createElement('div');
+    div.className = 'house-card';
+    div.onclick = () => showDetail(id);
+    div.innerHTML = `
+      <div class="rank-badge">${rank+1}</div>
+      <div class="score-circle" style="background:${col}18;border:2px solid ${col}44">
+        <span class="score-num" style="color:${col}">${pct}</span>
+        <span class="score-pts" style="color:${col}99">pts</span>
+      </div>
+      <div class="house-info">
+        <div class="house-name">#${id} · ${HOUSE_LABELS[id] || 'House '+id}</div>
+        <div class="house-sub">${getSubtitle(id)}</div>
+        ${badges ? `<div class="house-badges">${badges}</div>` : ''}
+      </div>
+      <div class="chevron">›</div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function showDetail(id) {
+  currentHouseId = id;
+  document.getElementById('listView').style.display = 'none';
+  document.getElementById('detailView').style.display = 'block';
+  document.getElementById('detailTitle').textContent = `#${id} · ${HOUSE_LABELS[id] || 'House '+id}`;
+  document.getElementById('detailSubtitle').textContent = getSubtitle(id);
+  renderDetail(id);
+  window.scrollTo(0, 0);
+}
+
+function renderDetail(id) {
+  const {pct, score, max} = calcScore(id);
+  const col = scoreColor(pct);
+  const gut = state.gutFeel[id];
+  const visited = state.visited[id];
+  const commuteNote = state.commuteNotes[id] || '';
+  const notes = state.notes[String(id)] || '';
+  let html = '';
+
+  // Score
+  html += `
+    <div class="section-title">Overall Score</div>
+    <div class="overall-score">
+      <div>
+        <div class="big-score" style="color:${col}">${pct}</div>
+        <div class="big-score-label">out of 100</div>
+      </div>
+      <div class="score-bar-wrap">
+        <div class="score-bar-label">${score} / ${max} weighted pts</div>
+        <div class="score-bar-bg"><div class="score-bar-fill" style="width:${pct}%;background:${col}"></div></div>
+      </div>
+    </div>`;
+
+  // Gut feel
+  html += `
+    <div class="section-title">Gut Feel</div>
+    <div class="gut-section">
+      <div class="gut-label">How did it feel to walk through?</div>
+      <div class="gut-buttons">
+        ${GUT_OPTIONS.map(g => `
+          <button class="gut-btn ${gut===g.value?'selected':''}" onclick="setGut(${id},'${g.value}')" title="${g.label}">${g.emoji}</button>
+        `).join('')}
+      </div>
+    </div>`;
+
+  // Visited
+  html += `
+    <div class="section-title">Status</div>
+    <div class="visited-toggle" onclick="toggleVisited(${id})">
+      <div class="toggle-box ${visited?'checked'}">${visited?'✓':''}</div>
+      <div class="toggle-label">We toured this house</div>
+    </div>`;
+
+  // Commute notes
+  html += `
+    <div class="section-title">Field Notes</div>
+    <textarea class="commute-input" 
+      placeholder="Drive time, traffic, neighborhood vibe, anything you noticed on the way..."
+      oninput="setCommute(${id},this.value)"
+    >${commuteNote}</textarea>`;
+
+  // Criteria
+  html += `<div class="section-title">Criteria Breakdown</div>`;
+  for (const c of state.criteria) {
+    const s = state.scores[`${id}-${c.id}`] || 0;
+    const rubric = c.rubric[s-1] || '—';
+    const dotClass = s >= 4 ? 'high' : s <= 2 ? 'low' : '';
+    html += `
+      <div class="score-card">
+        <div class="score-icon">${c.icon}</div>
+        <div class="score-info">
+          <div class="score-label-row">
+            <span class="score-label">${c.label}</span>
+            <span class="weight-badge">×${c.weight}</span>
+          </div>
+          <div class="score-rubric">${rubric}</div>
+        </div>
+        <div class="score-dots">
+          ${[1,2,3,4,5].map(i=>`<div class="dot ${i<=s?`filled ${dotClass}`:''}"></div>`).join('')}
+        </div>
+      </div>`;
+  }
+
+  // Reactions
+  const rcts = state.reactions || {};
+  const withR = state.criteria.filter(c => rcts[`${id}-${c.id}-you`] || rcts[`${id}-${c.id}-wife`]);
+  if (withR.length) {
+    html += `<div class="section-title">Pre-Tour Reactions</div><div class="reactions-grid">`;
+    for (const c of withR) {
+      const you = rcts[`${id}-${c.id}-you`];
+      const wife = rcts[`${id}-${c.id}-wife`];
+      if (you || wife) {
+        html += `
+          <div class="reaction-pill">
+            <div class="reaction-dot reaction-${you||'neutral'}"></div>
+            <span class="reaction-text">${c.icon} ${c.label}</span>
+            ${wife && wife!==you ? `<div class="reaction-dot reaction-${wife}"></div>` : ''}
+          </div>`;
+      }
+    }
+    html += `</div>`;
+  }
+
+  // Notes
+  if (notes) {
+    html += `<div class="section-title">Research Notes</div><div class="notes-box">${notes}</div>`;
+  }
+
+  html += `<div class="bottom-pad"></div>`;
+  document.getElementById('detailContent').innerHTML = html;
+}
+
+function showList() {
+  document.getElementById('detailView').style.display = 'none';
+  document.getElementById('listView').style.display = 'block';
+  renderList();
+  window.scrollTo(0, 0);
+}
+
+function setGut(id, val) {
+  state.gutFeel[id] = val;
+  renderDetail(id);
+  flashSaved();
+}
+
+function toggleVisited(id) {
+  state.visited[id] = !state.visited[id];
+  renderDetail(id);
+  flashSaved();
+}
+
+function setCommute(id, val) {
+  state.commuteNotes[id] = val;
+  flashSaved();
+}
+
+function setSort(type) {
+  currentSort = type;
+  document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('sort-'+type).classList.add('active');
+  renderList();
+}
+
+function flashSaved() {
+  const el = document.getElementById('saveIndicator');
+  if (!el) return;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 1500);
+}
+
+function exportData() {
+  const json = JSON.stringify(state, null, 2);
+  // Try native download first (works on Android/desktop)
+  try {
+    const blob = new Blob([json], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `home-matrix-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch(e) {}
+  // Always show the copy modal (iOS fallback)
+  showExportModal(json);
+}
+
+function showExportModal(json) {
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;background:#000a;z-index:9999;display:flex;flex-direction:column;padding:16px;gap:10px;';
+  overlay.innerHTML = `
+    <div style="background:#1a1e2e;border:1px solid #2e3450;border-radius:14px;padding:14px;flex:1;display:flex;flex-direction:column;gap:10px;min-height:0;">
+      <div style="font-weight:800;font-size:15px;color:#f59e0b;">💾 Export JSON</div>
+      <div style="font-size:12px;color:#8892b0;line-height:1.5;">Select all → Copy → Paste into Notes or email to yourself. Then upload here next time.</div>
+      <textarea readonly style="flex:1;background:#0f1117;border:1px solid #2e3450;border-radius:10px;color:#e8eaf0;font-size:11px;font-family:monospace;padding:10px;resize:none;min-height:0;" onclick="this.select()">${json}</textarea>
+      <div style="display:flex;gap:8px;">
+        <button onclick="this.closest('div').previousElementSibling" style="flex:1;padding:12px;border-radius:10px;background:#232840;border:1px solid #2e3450;color:#e8eaf0;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;" onclick="navigator.clipboard.writeText(document.querySelector('textarea[readonly]').value).then(()=>alert('Copied!'))">📋 Copy All</button>
+        <button style="flex:1;padding:12px;border-radius:10px;background:#f59e0b;border:none;color:#000;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;" onclick="this.closest('[style*=fixed]').remove()">Done</button>
+      </div>
+    </div>
+  `;
+  // Fix copy button
+  const copyBtn = overlay.querySelectorAll('button')[0];
+  copyBtn.onclick = () => {
+    const ta = overlay.querySelector('textarea');
+    ta.select();
+    try { navigator.clipboard.writeText(json).then(() => { copyBtn.textContent = '✅ Copied!'; }); }
+    catch(e) { document.execCommand('copy'); copyBtn.textContent = '✅ Copied!'; }
+  };
+  overlay.querySelectorAll('button')[1].onclick = () => overlay.remove();
+  document.body.appendChild(overlay);
+  setTimeout(() => overlay.querySelector('textarea').select(), 100);
+}
+
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    try {
+      state = JSON.parse(ev.target.result);
+      // Ensure new fields exist
+      if (!state.gutFeel) state.gutFeel = {};
+      if (!state.visited) state.visited = {};
+      if (!state.commuteNotes) state.commuteNotes = {};
+      renderList();
+      alert('✅ Loaded successfully!');
+    } catch {
+      alert('❌ Invalid JSON file.');
+    }
+  };
+  r.readAsText(file);
+  e.target.value = '';
+}
+
+// Init
+renderList();
+</script>
+</body>
+</html>
